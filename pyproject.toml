@@ -1,0 +1,42 @@
+[build-system]
+requires = [
+    "setuptools>=68",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-AutomaticShutdown"
+version = "0.1.5"
+description = "Enables the system to be automatically shut down after a print is finished"
+authors = [
+    { name = "Nicanor Romero Venier", email = "nicanor.romerovenier@bq.com" },
+]
+requires-python = ">=2.7,<4"
+dependencies = []
+dynamic = [
+    "license",
+]
+
+[project.entry-points."octoprint.plugin"]
+automaticshutdown = "octoprint_automaticshutdown"
+
+[project.urls]
+Homepage = "https://github.com/OctoPrint/OctoPrint-AutomaticShutdown"
+
+[project.optional-dependencies]
+develop = [
+    "go-task-bin",
+]
+
+[project.readme]
+file = "README.md"
+content-type = "text/markdown"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = [
+    "octoprint_automaticshutdown",
+    "octoprint_automaticshutdown.*",
+]
