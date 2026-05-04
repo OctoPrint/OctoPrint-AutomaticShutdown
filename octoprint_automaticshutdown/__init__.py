@@ -59,6 +59,9 @@ class AutomaticshutdownPlugin(
     def get_api_commands(self):
         return dict(enable=[], disable=[], abort=[])
 
+    def is_api_protected(self):
+        return True
+
     def on_api_command(self, command, data):
         required_permissions = {
             "enable": Permissions.PLUGIN_AUTOMATICSHUTDOWN_ENABLE,
