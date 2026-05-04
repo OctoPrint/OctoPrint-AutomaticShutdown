@@ -1,8 +1,6 @@
 # coding=utf-8
 from __future__ import absolute_import
 
-import time
-
 import octoprint.plugin
 import octoprint.timelapse
 from flask import make_response
