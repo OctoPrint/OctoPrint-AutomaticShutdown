@@ -53,6 +53,9 @@ class AutomaticshutdownPlugin(
             dict(type="settings", custom_bindings=False),
         ]
 
+    def is_template_autoescaped(self):
+        return True
+
     def get_api_commands(self):
         return dict(enable=[], disable=[], abort=[])
 
