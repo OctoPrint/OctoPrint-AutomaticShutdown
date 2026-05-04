@@ -6,8 +6,9 @@ import time
 import octoprint.plugin
 import octoprint.timelapse
 from flask import make_response
+from flask_babel import gettext
+from octoprint.access.permissions import ADMIN_GROUP, USER_GROUP, Permissions
 from octoprint.events import Events, eventManager
-from octoprint.server import user_permission
 from octoprint.util import RepeatedTimer
 
 
@@ -58,7 +59,15 @@ class AutomaticshutdownPlugin(
         return dict(enable=[], disable=[], abort=[])
 
     def on_api_command(self, command, data):
-        if not user_permission.can():
+        required_permissions = {
+            "enable": Permissions.PLUGIN_AUTOMATICSHUTDOWN_ENABLE,
+            "disable": Permissions.PLUGIN_AUTOMATICSHUTDOWN_ENABLE,
+            "abort": Permissions.PLUGIN_AUTOMATICSHUTDOWN_ABORT,
+        }
+        permission = required_permissions.get(command)
+        if permission is None:
+            return make_response("Unknown command", 400)
+        if not permission.can():
             return make_response("Insufficient rights", 403)
 
         if command == "enable":
@@ -239,6 +248,25 @@ class AutomaticshutdownPlugin(
             )
         )
 
+    def get_additional_permissions(self, *args, **kwargs):
+        return [
+            dict(
+                key="ENABLE",
+                name="Enable Automatic Shutdown",
+                description=gettext("Allows to enable/disable Automatic Shutdown"),
+                roles=["user"],
+                dangerous=False,
+                default_groups=[ADMIN_GROUP, USER_GROUP],
+            ),
+            dict(
+                key="ABORT",
+                name="Abort Automatic Shutdown",
+                description=gettext("Allows to abort a pending Automatic Shutdown"),
+                roles=["user"],
+                dangerous=False,
+                default_groups=[ADMIN_GROUP, USER_GROUP],
+            ),
+        ]
 
 __plugin_name__ = "Automatic Shutdown"
 __plugin_pythoncompat__ = ">=2.7,<4"
@@ -250,5 +278,6 @@ def __plugin_load__():
 
     global __plugin_hooks__
     __plugin_hooks__ = {
+        "octoprint.access.permissions": __plugin_implementation__.get_additional_permissions,
         "octoprint.plugin.softwareupdate.check_config": __plugin_implementation__.get_update_information
     }

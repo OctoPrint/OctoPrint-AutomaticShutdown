@@ -1,6 +1,7 @@
 <div id="sidebar_plugin_automaticshutdown" class="input-group">
 	<label class="checkbox">
-		<input type="checkbox" data-bind="enable: loginState.isUser(), checked: automaticShutdownEnabled">
+		<input type="checkbox"
+			data-bind="enable: loginState.hasPermissionKo(access.permissions.PLUGIN_AUTOMATICSHUTDOWN_ENABLE), checked: automaticShutdownEnabled">
 		{{ _('Shutdown after print finishes') }}
 	</label>
 </div>

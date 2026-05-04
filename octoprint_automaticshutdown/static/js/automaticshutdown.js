@@ -3,6 +3,7 @@ $(function() {
         var self = this;
 
         self.loginState = parameters[0];
+        self.access = parameters[1];
         self.automaticShutdownEnabled = ko.observable();
 
         // Hack to remove automatically added Cancel button
@@ -10,22 +11,25 @@ $(function() {
         PNotify.prototype.options.confirm.buttons = [];
         self.timeoutPopupShutdownText = gettext('Shutting down in ');
         self.timeoutPopupTimelapseProcessingText = gettext('Waiting for timelapse to finish processing... ');
+        self.abortShutdownButton = {
+            text: 'Abort Shutdown',
+            addClass: 'btn-block btn-danger',
+            promptTrigger: true,
+            click: function(notice, value){
+                notice.remove();
+                notice.get().trigger("pnotify.cancel", [notice, value]);
+            }
+        };
         self.timeoutPopupOptions = {
             title: gettext('System Shutdown'),
+            title_escape: true,
+            text_escape: true,
             type: 'notice',
             icon: true,
             hide: false,
             confirm: {
                 confirm: true,
-                buttons: [{
-                    text: 'Abort Shutdown',
-                    addClass: 'btn-block btn-danger',
-                    promptTrigger: true,
-                    click: function(notice, value){
-                        notice.remove();
-                        notice.get().trigger("pnotify.cancel", [notice, value]);
-                    }
-                }]
+                buttons: []
             },
             buttons: {
                 closer: false,
@@ -62,6 +66,26 @@ $(function() {
 
         self.automaticShutdownEnabled.subscribe(self.onAutomaticShutdownEvent, self);
 
+        self.showTimeoutPopup = function(text) {
+            self.timeoutPopupOptions.text = text;
+            self.timeoutPopupOptions.confirm.buttons =
+                self.loginState.hasPermission(self.access.permissions.PLUGIN_AUTOMATICSHUTDOWN_ABORT)
+                    ? [self.abortShutdownButton] : [];
+            if (typeof self.timeoutPopup != "undefined") {
+                self.timeoutPopup.update(self.timeoutPopupOptions);
+            } else {
+                self.timeoutPopup = new PNotify(self.timeoutPopupOptions);
+                self.timeoutPopup.get().on('pnotify.cancel', function() {self.abortShutdown(true);});
+            }
+        };
+
+        self.hideTimeoutPopup = function() {
+            if (typeof self.timeoutPopup != "undefined") {
+                self.timeoutPopup.remove();
+                self.timeoutPopup = undefined;
+            }
+        };
+
         self.onDataUpdaterPluginMessage = function(plugin, data) {
             if (plugin != "automaticshutdown") {
                 return;
@@ -71,28 +95,12 @@ $(function() {
 
             if (data.type == "timeout") {
                 if ((data.timeout_value != null) && (data.timeout_value > 0)) {
-                    self.timeoutPopupOptions.text = self.timeoutPopupShutdownText + data.timeout_value;
-                    if (typeof self.timeoutPopup != "undefined") {
-                        self.timeoutPopup.update(self.timeoutPopupOptions);
-                    } else {
-                        self.timeoutPopup = new PNotify(self.timeoutPopupOptions);
-                        self.timeoutPopup.get().on('pnotify.cancel', function() {self.abortShutdown(true);});
-                    }
+                    self.showTimeoutPopup(self.timeoutPopupShutdownText + data.timeout_value);
                 } else {
-                    if (typeof self.timeoutPopup != "undefined") {
-                        self.timeoutPopup.remove();
-                        self.timeoutPopup = undefined;
-                    }
+                    self.hideTimeoutPopup();
                 }
             } else if (data.type == "timelapse_processing") {
-                self.timeoutPopupOptions.text = self.timeoutPopupTimelapseProcessingText;
-                    if (typeof self.timeoutPopup != "undefined") {
-                        self.timeoutPopup.update(self.timeoutPopupOptions);
-                    } else {
-                        self.timeoutPopup = new PNotify(self.timeoutPopupOptions);
-                        self.timeoutPopup.get().on('pnotify.cancel', function() {self.abortShutdown(true);});
-                    }
-
+                self.showTimeoutPopup(self.timeoutPopupTimelapseProcessingText);
             }
         }
 
@@ -113,7 +121,7 @@ $(function() {
 
     OCTOPRINT_VIEWMODELS.push([
         AutomaticShutdownViewModel,
-        ["loginStateViewModel"],
+        ["loginStateViewModel", "accessViewModel"],
         document.getElementById("sidebar_plugin_automaticshutdown")
     ]);
 });
